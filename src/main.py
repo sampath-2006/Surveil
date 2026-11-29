@@ -79,7 +79,11 @@ def danger_analysis_loop(config, thermal_monitor, alert_manager):
     prompt = """Analyze this frame. Classify: SAFE, SMOKE, FIRE, CONFLICT, OTHER_DANGER.
     Respond in JSON: {"type": "...", "location": "...", "severity": "...", "action": "..."}"""
     
-    vlm_analyzer = VLMDangerAnalyzer(model_path=config.danger.model, prompt=prompt)
+    vlm_analyzer = VLMDangerAnalyzer(
+        model_path=config.danger.model,
+        prompt=prompt,
+        mmproj_path=config.danger.get("mmproj"),
+    )
     
     while True:
         danger_event.wait()

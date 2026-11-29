@@ -140,3 +140,43 @@ def test_cascaded_crop_extraction():
 
     assert crop.shape[0] == 70  # 110 - 40
     assert crop.shape[1] == 70  # 110 - 40
+
+# ==============================================================================
+# 4. PerClassThresholdFilter Tests (Fix 4)
+# ==============================================================================
+
+def test_per_class_threshold_filter_filtering():
+    """Verify that PerClassThresholdFilter applies class-specific operating points."""
+    from src.detection.per_class_filter import PerClassThresholdFilter
+
+    pcf = PerClassThresholdFilter(
+        class_thresholds={"fire": 0.08, "smoke": 0.25},
+        default_threshold=0.15
+    )
+
+    detections = [
+        {"class_name": "fire", "conf": 0.09, "box": [0, 0, 10, 10]},   # >= 0.08 -> KEEP
+        {"class_name": "fire", "conf": 0.07, "box": [5, 5, 15, 15]},   # < 0.08 -> DROP
+        {"class_name": "smoke", "conf": 0.22, "box": [20, 20, 50, 50]}, # < 0.25 -> DROP (steam suppression)
+        {"class_name": "smoke", "conf": 0.28, "box": [30, 30, 80, 80]}, # >= 0.25 -> KEEP
+        {"class_name": "other", "conf": 0.16, "box": [1, 1, 2, 2]},    # >= 0.15 default -> KEEP
+        {"class_name": "other", "conf": 0.12, "box": [1, 1, 2, 2]}     # < 0.15 default -> DROP
+    ]
+
+    filtered = pcf.filter_detections(detections)
+    assert len(filtered) == 3
+    kept_classes = [d["class_name"] for d in filtered]
+    assert kept_classes == ["fire", "smoke", "other"]
+
+def test_per_class_threshold_alias_normalization():
+    """Verify alias normalization across class IDs and label variations."""
+    from src.detection.per_class_filter import PerClassThresholdFilter
+
+    pcf = PerClassThresholdFilter(class_thresholds={0: 0.08, 1: 0.25})
+
+    assert pcf.is_valid_detection("flame_visible", 0.09) is True
+    assert pcf.is_valid_detection("flame_visible", 0.07) is False
+    assert pcf.is_valid_detection("smoke_visible", 0.26) is True
+    assert pcf.is_valid_detection("smoke_visible", 0.24) is False
+    assert pcf.get_threshold("FIRE") == 0.08
+    assert pcf.get_threshold("SMOKE") == 0.25

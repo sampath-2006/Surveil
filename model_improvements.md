@@ -192,5 +192,7 @@ To rigorously assess whether the models meet production safety and efficiency st
 - [x] **Milestone 15**: Cascaded two-stage confidence pipeline (`src/detection/cascaded_detector.py`).
 - [x] **Milestone 16**: SAHI (Slicing Aided Hyper Inference) patch generator for distant flame detection (`src/detection/sahi_detector.py`).
 - [x] **Milestone 17**: Comparative evaluation test suite & visual chart generator (`scripts/evaluate_improvements.py`).
-- [ ] **Milestone 18**: Hard-negative distractor dataset compilation (steam, sunlight, vehicle lights).
+- [x] **Milestone 18**: Implementation & empirical evaluation of Fix 1 (20M YOLO11m) and Fix 3 (Relaxed K=2 Temporal Voting) (`scripts/evaluate_20m_model.py`, `models/yolo11m_fire_smoke.pt`).
+- [x] **Milestone 19**: Implementation & empirical evaluation of Fix 4 (Per-Class Confidence Thresholding) (`src/detection/per_class_filter.py`, `scripts/evaluate_fix4_per_class.py`).
+- [ ] **Milestone 20**: Hard-negative distractor dataset compilation (steam, sunlight, vehicle lights).
 

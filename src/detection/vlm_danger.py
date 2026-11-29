@@ -21,8 +21,9 @@ class VLMDangerAnalyzer:
     Wrapper for Moondream 2B using llama.cpp.
     Executes heavy contextual analysis when triggered, with GBNF constrained decoding.
     """
-    def __init__(self, model_path: str, prompt: str):
+    def __init__(self, model_path: str, prompt: str, mmproj_path: str = None):
         self.model_path = model_path
+        self.mmproj_path = mmproj_path
         self.prompt = prompt
         self._grammar = None
         self._init_grammar()
@@ -46,7 +47,7 @@ class VLMDangerAnalyzer:
         returns guaranteed valid JSON result, and records latency.
         """
         logger.info("Requesting Moondream 2B from VLM Manager...")
-        engine = vlm_manager.load_moondream(self.model_path)
+        engine = vlm_manager.load_moondream(self.model_path, self.mmproj_path)
         
         logger.info("Executing Moondream 2B inference with GBNF grammar constraint...")
         start_time = time.time()

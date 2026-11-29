@@ -1,153 +1,223 @@
-# 🛡️ Surveil: Edge-Optimized Multi-Modal VLM Danger Detection & 3D Mapping System
+# Surveil
 
-[![Hardware](https://img.shields.io/badge/Platform-Raspberry%20Pi%205%20(16GB)-C51A4A?logo=raspberry-pi)](https://www.raspberrypi.com/products/raspberry-pi-5/)
-[![Inference Engine](https://img.shields.io/badge/Inference-llama.cpp%20%7C%20ONNX%20Runtime-blue)](https://github.com/ggerganov/llama.cpp)
-[![Frontend](https://img.shields.io/badge/Dashboard-React%2018%20%2B%20Vite-61DAFB?logo=react)](https://vitejs.dev/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+**Edge surveillance and hazard-analysis prototype with a 3D mapping scaffold**
 
-**Surveil** is an edge-native, multi-modal Vision Language Model (VLM) surveillance and 3D spatial room mapping system built specifically for the **Raspberry Pi 5 (16GB)**. It provides real-time danger classification (fire, smoke, physical conflicts, intrusion) and dense 3D room reconstruction with on-demand **Novel View Synthesis** for camera loss recovery—all running locally on resource-constrained edge hardware without external cloud dependencies.
+[![Target profile](https://img.shields.io/badge/target-Raspberry%20Pi%205%20%7C%2016%20GB-C51A4A)](config/rpi5_16gb.yaml)
+[![Backend](https://img.shields.io/badge/backend-Python%20%7C%20Flask-3776AB)](src/main.py)
+[![Dashboard](https://img.shields.io/badge/dashboard-React%2019%20%7C%20Vite-61DAFB)](frontend/package.json)
+[![Project status](https://img.shields.io/badge/status-research%20prototype-orange)](#current-implementation-status)
 
----
+Surveil combines a camera-processing loop, a lightweight image trigger, Moondream-based hazard descriptions, alerting hooks, a Flask API, and a React dashboard. The repository also contains a prototype 3D-map writer that saves PLY point clouds and metadata.
 
-## 🌟 Key Capabilities
+> **Scope:** this is a research prototype. The current map writer produces fixed synthetic geometry rather than reconstructing a measured room. Camera capture falls back to a generated frame when no camera is available. See [Current implementation status](#current-implementation-status) before interpreting screenshots or map files as real-world results.
 
-* **Real-Time Trigger Gating (30 FPS)**: An INT8-quantized `MobileNetV3` binary trigger evaluates keyframes gated by SSIM motion variance to filter safe frames, preserving heavy VLM compute for true anomalies.
-* **Contextual VLM Danger Analysis**: High-severity events invoke `Moondream 2B` (4-bit GGUF via `llama-cpp-python`) to parse visual hazards and output structured JSON risk assessments (`{type, location, severity, action}`).
-* **Dense 3D Room Reconstruction**: Fuses open-vocabulary object detections and depth maps into standard **Stanford Polygon (`.ply`) 3D Point Clouds** with 3D bounding coordinates and spatial dimensions.
-* **Novel View Synthesis (Scene Recovery)**: Rasterizes virtual 2D camera angles (Isometric, Perspective Center, Top-Down Ortho) from the active 3D map to maintain situational awareness if physical video feed drops.
-* **Live MJPEG Surveillance Feed**: Streams live video at 30 FPS (`/api/feed`) directly to the web dashboard with synthetic live-feed fallback if physical camera access is restricted.
-* **RPi Edge Production Hardening**:
-  * **Memory Manager (`VLMManager`)**: Enforces single-model sequential swapping with explicit garbage collection to prevent Out-of-Memory (OOM) crashes.
-  * **Thermal Protection (`ThermalMonitor`)**: Actively throttles non-critical cycles if CPU temperatures approach 80°C.
-  * **Auto-Boot Watchdog (`systemd`)**: Systemd watchdog service for automatic startup and crash recovery.
-  * **NVMe Storage Pruning (`DataPruner`)**: Daily daemon pruning maps and logs older than 7 days.
-  * **Secured REST API**: Token-authenticated endpoints (`X-API-Key`) for telemetry and control.
-* **Interactive React Dashboard**: Sleek dark-mode interface exposing live video feeds, 3D point cloud metadata, novel view rendering, and real-time system state.
+## Contents
 
----
+- [What the project does](#what-the-project-does)
+- [Fine-tuning validation results](#fine-tuning-validation-results)
+- [Architecture](#architecture)
+- [3D maps and PLY files](#3d-maps-and-ply-files)
+- [Current implementation status](#current-implementation-status)
+- [Setup](#setup)
+- [Run the backend and dashboard](#run-the-backend-and-dashboard)
+- [API routes](#api-routes)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
 
-## 🏗️ Multi-Threaded Architecture
+## What the project does
 
-Surveil coordinates 5 synchronized background threads:
+1. **Capture and filter frames.** The backend reads a camera frame, selects changed keyframes using SSIM, and runs the MobileNetV3 ONNX trigger with a temporal filter.
+2. **Describe suspected hazards.** Triggered frames are passed to Moondream through llama.cpp. The analyzer asks for structured fields: hazard type, location, severity, and recommended action.
+3. **Raise alerts.** High and critical results can be sent through the alert manager and MQTT integration.
+4. **Serve the dashboard.** Flask exposes system state, camera frames, danger controls, and map endpoints. The React/Vite UI polls the API and displays those results.
+5. **Generate a map scaffold.** A scheduled or manual mapping cycle calls object-detection and depth-estimation wrappers and writes versioned PLY, JSON, and PNG files. The current PLY geometry and PNG views are synthetic placeholders.
 
+The target hardware profile is a Raspberry Pi 5 with 16 GB RAM, configured in `config/rpi5_16gb.yaml`. Performance on that target has not been established by the validation numbers below.
+
+## Fine-tuning validation results
+
+The final values below are from the supplied training-log screenshot. The screenshot shows two epochs with 900/900 updates each and training loss falling from 0.4980 to 0.0333.
+
+| Final validation metric | Result | Interpretation |
+|---|---:|---|
+| Valid JSON | **100%** | All evaluated outputs were parseable JSON with the required fields. |
+| Hazard-type accuracy | **84%** | The predicted hazard type matched the validation label on 84% of examples. |
+| Severity accuracy | **84%** | The predicted severity matched the validation label on 84% of examples. |
+| Exact structured match | **64.67%** | Every required output field matched the reference on 64.67% of examples. |
+
+The screenshot does not show the validation-set size or sampling procedure. Treat these as the reported validation results for that run, not as a guarantee of performance on unseen cameras or in production.
+
+The project also has a separate 30-image external test of the local GGUF model pair: 36.7% accuracy, 23.2% macro F1, 100% exact one-word output, and 14.77 seconds mean inference latency on a Windows CPU. That test used a different dataset and response format; it is **not** the fine-tuning validation above. Its saved results are in `data/external_test/deepquest_test_sample_results.json`.
+
+The training screenshot says a merged Hugging Face checkpoint was saved to Google Drive. The local backend is configured with `models/moondream2-q4_k_m.gguf` and `models/moondream2-mmproj-f16.gguf`; the screenshot does not verify that the local text GGUF contains the merged fine-tuned weights. The projector is a vision component paired with a text model, not a standalone replacement for the text weights.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CAM[Camera or generated fallback] --> FE[FrameEngine]
+    FE --> KF[SSIM keyframe selector]
+    FE --> CURRENT[Latest frame]
+    KF --> TR[MobileNetV3 ONNX trigger]
+    TR -->|suspected event| VLM[Moondream image analysis]
+    CURRENT --> VLM
+    VLM --> JSON[Structured hazard JSON]
+    JSON --> ALERT[AlertManager / MQTT]
+
+    KF --> BUFFER[Recent keyframe buffer]
+    BUFFER --> MAPLOOP[Scheduled or manual mapping cycle]
+    MAPLOOP --> DET[Object detector wrapper]
+    MAPLOOP --> DEPTH[Depth estimator]
+    DET -. invoked; output is not fused .-> RECON[MapReconstructor]
+    DEPTH -. invoked; output is not fused .-> RECON
+    RECON --> PLY[PLY point cloud + JSON metadata]
+    RECON --> PNG[Synthetic PNG snapshots]
+    PLY --> API[Flask API :5000]
+    PNG --> API
+    CURRENT --> API
+    API --> UI[React / Vite dashboard :5173]
 ```
-                  +----------------------------------------------+
-                  |         Camera Capture (FrameEngine)         |
-                  +----------------------------------------------+
-                                         |
-                                (SSIM Keyframing)
-                                         v
-   +--------------------------------------------------------------------------+
-   | Thread 1: Surveillance Loop (Continuous)                                 |
-   |   - Evaluates frame through MobileNetV3 (INT8 ONNX)                      |
-   |   - Triggers anomaly signal if confidence > threshold                    |
-   +--------------------------------------------------------------------------+
-                         |                                  |
-               (Hazard Detected)                 (Periodic Timer: 300s)
-                         v                                  v
-   +---------------------------------------+  +-------------------------------+
-   | Thread 2: Danger Analysis (Async)     |  | Thread 3: 3D Mapping (Sched)  |
-   |   - Loads Moondream 2B (GGUF)         |  |   - Loads Florence-2 ONNX     |
-   |   - Strict JSON hazard classification |  |   - Loads DepthVLM / Depth-V2 |
-   |   - Dispatches IoT MQTT alerts        |  |   - Exports Stanford .ply Map |
-   |   - Memory unloads to free RAM        |  |   - Synthesizes 2D Snapshots  |
-   +---------------------------------------+  +-------------------------------+
-                         |                                  |
-                         +-----------------+----------------+
-                                           v
-   +--------------------------------------------------------------------------+
-   | Thread 4: NVMe Data Pruning Daemon (7-day TTL storage guard)              |
-   | Thread 5: Flask REST API Server (Port 5000)                              |
-   +--------------------------------------------------------------------------+
+
+`src/main.py` starts the capture/surveillance, danger-analysis, mapping, Flask API, and data-pruning workers. The frame engine uses camera index 0; if it cannot open a source, it generates a synthetic room frame. The configured mapping interval is 300 seconds, with up to three recent keyframes per cycle; mapping can also be triggered through the API.
+
+### Main model components
+
+| Component | Configured role | Current state |
+|---|---|---|
+| MobileNetV3 INT8 ONNX | Fast candidate trigger | Runs through ONNX Runtime with temporal filtering. |
+| Moondream text GGUF + mmproj GGUF | Image-based hazard analysis and JSON output | Loaded by the backend through llama.cpp and `MoondreamChatHandler`. Local text weights are not confirmed to be the merged fine-tuned checkpoint. |
+| Florence-2 ONNX wrapper | Object boxes for map annotations | The wrapper currently returns placeholder detections instead of running the full Florence preprocessing and decoding pipeline. |
+| Depth estimator | Per-pixel depth for mapping | The configured file is a GGUF while the estimator expects ONNX; current code falls back to a geometric depth approximation. |
+
+## 3D maps and PLY files
+
+PLY (Polygon File Format, also called Stanford PLY) can store either a point cloud or a mesh. Surveil currently writes an ASCII **point cloud**: each vertex row contains `x y z red green blue`. The current map has 4,800 vertices and no face records, so it is not a polygon mesh.
+
+The current writer creates fixed example geometry:
+
+| Point group | Count | How it is generated |
+|---|---:|---|
+| Floor | 1,000 | Fixed grid on the floor plane |
+| Back wall | 800 | Fixed grid on the wall plane |
+| Desk-shaped block | 3,000 | Fixed cuboid-like grid |
+| **Total** | **4,800** | Vertices written to the PLY file |
+
+The coordinates and object metadata are prototype values. `MapReconstructor.rebuild_map` does not use its keyframes, detections, or depth-map arguments to construct the PLY. The PNG snapshots are also generated from fixed drawing instructions; they are not projections of the PLY vertices. Opening the file successfully in CloudCompare, MeshLab, or Blender confirms that it is readable, not that the room geometry is accurate.
+
+A real reconstruction would need compatible depth inference, camera intrinsics, camera poses, pixel back-projection, multi-frame alignment and fusion, and a renderer that projects the fused geometry. See the [final architecture and 3D mapping report](docs/Final_Surveil_Project_Report.pdf) for the detailed explanation and example PLY header.
+
+## Current implementation status
+
+| Area | Status |
+|---|---|
+| Camera feed | Real camera capture is attempted; a generated frame is used if a camera is unavailable. |
+| Hazard trigger and VLM | Implemented as a prototype pipeline; the final fine-tuning validation metrics are listed above. |
+| Alerts | MQTT dispatch is integrated, but delivery depends on a reachable broker and has not been verified in the latest local run. |
+| Object detection and depth | Model wrappers exist, but the current configuration/runtime has placeholder or fallback behavior. |
+| 3D mapping | PLY, metadata, and snapshot outputs exist; the geometry and views are synthetic. |
+| Raspberry Pi deployment | A Pi 5 / 16 GB profile exists; the reported external test ran on a Windows CPU, not the Pi. |
+
+## Setup
+
+### Prerequisites
+
+- Python 3.10 or newer. `llama-cpp-python` may need a platform-specific wheel or native build tools.
+- Node.js 20.19+ or 22.12+ and npm for the frontend (required by the repository's [Vite 8 setup](https://vite.dev/guide/)).
+- A camera connected to the machine running the backend if you want a camera feed rather than the generated fallback.
+- Model files placed under `models/`; large model weights are intentionally excluded from Git.
+
+### Install dependencies
+
+Run these commands from the repository root. On Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt Flask flask-cors
 ```
 
----
+Install the frontend packages:
 
-## 📁 3D Map Format Specifications
-
-Reconstructed spatial scenes are saved to `data/maps/`:
-* **File Format**: Standard **Stanford Polygon (`.ply`) Point Cloud (ASCII 1.0)** containing metric XYZ point coordinates and RGB vertex color channels.
-* **Spatial Metadata (`map_v{N}_metadata.json`)**: Contains metric bounding dimensions, total vertex count, 3D bounding boxes for detected objects, and camera intrinsics.
-* **Synthesized 2D Snapshots (`data/maps/snapshots/`)**:
-  * `map_v{N}_isometric_projection.png`
-  * `map_v{N}_perspective_center.png`
-  * `map_v{N}_top_down_ortho.png`
-
----
-
-## 🚀 Quickstart & Installation
-
-### 1. Prerequisites
-* Python 3.10+ (Conda or virtualenv recommended)
-* Node.js 18+ & npm
-* C++ Build Tools (for native `llama-cpp-python` compilation)
-
-### 2. Clone and Setup
-```bash
-git clone https://github.com/sampath-2006/Surveil.git
-cd Surveil
-
-# Install Python backend dependencies
-pip install -r requirements.txt
-
-# Install frontend dashboard dependencies
+```powershell
 cd frontend
-npm install
+npm ci
 cd ..
 ```
 
-### 3. Download Model Weights
-Download the quantized INT8 and GGUF model weights into `models/`:
-```bash
-python scripts/download_models.py
-```
-*(If models are not downloaded, the system gracefully falls back to high-fidelity simulation mode for local testing).*
+The API uses Flask and Flask-CORS in addition to the packages listed in `requirements.txt`.
 
----
+### Model files
 
-## 💻 Running the System
+The default profile refers to model paths under `models/`, including:
 
-### Run the Backend (Python)
-```bash
+- `mobilenetv3_small_int8.onnx`
+- `moondream2-q4_k_m.gguf`
+- `moondream2-mmproj-f16.gguf`
+- `florence2_large_int8.onnx`
+- `depthvlm-4b-q4_k_m.gguf` (the current depth estimator expects an ONNX model instead)
+
+Obtain weights from sources you are authorized to use and confirm that each file matches the configured model format. Do not commit model weights or private access tokens.
+
+## Run the backend and dashboard
+
+Start the backend from the repository root:
+
+```powershell
 python src/main.py
 ```
-* Backend API runs on: `http://127.0.0.1:5000`
 
-### Run the Dashboard (React / Vite)
-In a separate terminal:
-```bash
+The Flask API listens on `http://127.0.0.1:5000`.
+
+In a second terminal, start the frontend:
+
+```powershell
 cd frontend
 npm run dev
 ```
-* Open your browser at: **`http://localhost:5173`**
 
----
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The frontend currently calls the backend at `http://127.0.0.1:5000/api`.
 
-## 📡 REST API Reference
+The development API key is `dev_secret_key`. The frontend currently sends this value directly, and the backend uses it as its default. Keep the application on a trusted local network; change the frontend and backend key handling before exposing it to other users.
 
-All protected endpoints require the `X-API-Key` header (default: `dev_secret_key`).
+## API routes
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/state` | Returns thread loop statuses, active VLM, and latest 3D map metadata. |
-| `GET` | `/api/feed` | Real-time MJPEG live camera stream (embeddable via `<img>`). |
-| `GET` | `/api/current_frame` | Single latest JPEG snapshot from surveillance feed. |
-| `GET` | `/api/map_info` | Returns Stanford PLY path, spatial bounding extents, and detected objects. |
-| `GET` | `/api/map_snapshot?view={name}` | Serves rendered 2D synthesized perspectives (`isometric_projection`, `perspective_center`, `top_down_ortho`). |
-| `POST` | `/api/render_map_view` | On-demand Novel View Synthesis: rasterizes a new 2D snapshot from the 3D map. |
-| `POST` | `/api/trigger_danger` | Manually injects an anomaly event to test Moondream 2B danger analysis. |
-| `POST` | `/api/trigger_mapping` | Manually forces an immediate 3D room reconstruction cycle. |
+Protected routes expect the `X-API-Key` header.
 
----
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/state` | Runtime state and active-model information |
+| GET | `/api/feed` | MJPEG stream |
+| GET | `/api/current_frame` | Latest frame snapshot |
+| GET | `/api/map_info` | Current map metadata |
+| GET | `/api/map_snapshot?view={name}` | A saved map snapshot |
+| POST | `/api/render_map_view` | Request a map-view render |
+| POST | `/api/trigger_danger` | Manually trigger danger analysis |
+| POST | `/api/trigger_mapping` | Request a mapping cycle |
 
-## 📊 Evaluation Metrics & Improvement Roadmap
+## Repository layout
 
-A comprehensive benchmark framework is documented in [model_improvements.md](model_improvements.md), including:
-* **Danger Detection Metrics**: Recall (>95%), False Alarm Rate (<1/24h), F1-Score (>0.88), TTFT (<1.5s), End-to-End Latency (<3.5s).
-* **3D Mapping Metrics**: Absolute Relative Depth Error (AbsRel < 0.12), RMSE (<0.35m), PSNR/SSIM (>24 dB / >0.82).
-* **Edge Hardware Constraints**: Peak RAM Footprint (<6.5 GB on 16GB budget), Trigger Latency (<20 ms).
+```text
+config/                 Runtime and Raspberry Pi profile
+data/                   Evaluation summaries; generated maps and datasets are local/ignored
+docs/                  Architecture, evaluation, and project reports
+frontend/              React dashboard and Vite configuration
+models/                 Local ONNX/GGUF model weights (ignored by Git)
+notebooks/              Fine-tuning workflow
+reports/                Evaluation and implementation notes
+scripts/                Download, benchmark, and evaluation utilities
+src/                    Capture, detection, mapping, API, and runtime code
+tests/                  Project tests
+```
 
----
+## Documentation
 
-## 📄 License
-This project is licensed under the MIT License - see the LICENSE file for details.
+- [Final project report (PDF)](docs/Final_Surveil_Project_Report.pdf) - model and runtime architecture, supplied final metrics, file structure, and detailed 3D-map explanation.
+- [Editable final report (Markdown)](docs/Final_Surveil_Project_Report.md)
+- [Documentation index](docs/README.md)
+- [Model improvement notes](model_improvements.md)
+- [Evaluation and implementation analysis](reports/accuracy_fixes.md)
+
+## Data and Git
+
+The repository ignore rules exclude local model weights, acquired datasets, training-image bundles, generated maps, caches, and temporary renders. Small evaluation summaries and the documentation are kept separate so they can be reviewed without committing large local datasets.

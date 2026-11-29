@@ -1,12 +1,29 @@
-# Python
+# Python bytecode, environments, and tooling caches
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
+.venv/
+venv/
+env/
+ENV/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+
+# Python build artifacts
 build/
-develop-eggs/
 dist/
+develop-eggs/
 downloads/
 eggs/
 .eggs/
@@ -22,47 +39,48 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# Environment
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+# Local model weights and checkpoints (often very large)
+/models/*.gguf
+/models/*.onnx
+/models/*.bin
+/models/*.pt
+/models/*.pth
+/models/*.safetensors
+/models/*.ckpt
+/models/.cache/
 
-# Models (Huge files - do not commit!)
-models/*.gguf
-models/*.onnx
-models/*.bin
-models/*.pt
-models/*.pth
-models/.cache/
+# Downloaded datasets and local training bundles
+/data/acquired_datasets/
+/data/cctv_hazard_train/
+/data/cctv_hazard_train.jsonl
+/data/cctv_hazard_train.zip
+/data/cctv_eval_raw/
+/data/external_test/images/
 
-# Data and Logs
-logs/
-data/logs/*
-!data/logs/.gitkeep
-data/maps/*
-!data/maps/.gitkeep
-data/report_assets/page_*.png
-data/cctv_eval_raw/
-*.pt
+# Runtime output and temporary renders
+/logs/
+/data/logs/*
+!/data/logs/.gitkeep
+/data/maps/*
+!/data/maps/.gitkeep
+/data/report_assets/page_*.png
+/tmp/
+/outputs/
+/runs/
+/wandb/
+*.log
 
-# Temporary / Scratch scripts
-scratch.py
+# Frontend dependencies and build output
+/node_modules/
+/frontend/node_modules/
+/frontend/dist/
 
-# Frontend dependencies
-node_modules/
-frontend/node_modules/
-frontend/dist/
-
-# IDEs
+# Editors and operating-system files
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# OS specific
 .DS_Store
 Thumbs.db
+Desktop.ini
+/scratch.py

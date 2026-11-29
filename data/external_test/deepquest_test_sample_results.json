@@ -1,0 +1,365 @@
+{
+  "dataset": "DeepQuestAI Fire-Smoke-Dataset",
+  "archive": "data/acquired_datasets/FIRE-SMOKE-DATASET.zip",
+  "split": "Test",
+  "sampling_seed": 20261127,
+  "sampling": "10 deterministic random images per class",
+  "model_pair": {
+    "projector": "models/moondream2-mmproj-f16.gguf",
+    "text_model": "models/moondream2-q4_k_m.gguf"
+  },
+  "runtime": "llama-cpp-python MoondreamChatHandler, CPU, 4 threads",
+  "prompt": "Classify the main scene into exactly one class. FIRE means visible flames. SMOKE means visible smoke without visible flames. NEUTRAL means neither. Reply with exactly one word: FIRE, SMOKE, or NEUTRAL.",
+  "label_extraction": "Exact one-word labels accepted; otherwise deterministic keyword extraction from free-text output. UNPARSED counted incorrect.",
+  "metrics": {
+    "n": 30,
+    "successful_inferences": 30,
+    "balanced_sample_per_class": {
+      "FIRE": 10,
+      "SMOKE": 10,
+      "NEUTRAL": 10
+    },
+    "accuracy": 0.3667,
+    "macro_f1": 0.2315,
+    "exact_single_label_output_rate": 1.0,
+    "mean_successful_latency_s": 14.774,
+    "latency_range_s": [
+      11.307,
+      19.842
+    ],
+    "per_class": {
+      "FIRE": {
+        "support": 10,
+        "precision": 0.3448,
+        "recall": 1.0,
+        "f1": 0.5128
+      },
+      "SMOKE": {
+        "support": 10,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "NEUTRAL": {
+        "support": 10,
+        "precision": 1.0,
+        "recall": 0.1,
+        "f1": 0.1818
+      }
+    },
+    "confusion_matrix_rows_actual_cols_predicted": {
+      "FIRE": {
+        "FIRE": 10,
+        "SMOKE": 0,
+        "NEUTRAL": 0,
+        "UNPARSED": 0
+      },
+      "SMOKE": {
+        "FIRE": 10,
+        "SMOKE": 0,
+        "NEUTRAL": 0,
+        "UNPARSED": 0
+      },
+      "NEUTRAL": {
+        "FIRE": 9,
+        "SMOKE": 0,
+        "NEUTRAL": 1,
+        "UNPARSED": 0
+      }
+    },
+    "errors": 0
+  },
+  "per_image_results": [
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_12.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 12.32,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_77.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 11.307,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_39.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 11.578,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_43.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 11.362,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_71.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 11.558,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_25.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 11.901,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_28.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 12.331,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_41.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 12.55,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_54.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 12.498,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Fire/image_36.jpg",
+      "target": "FIRE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 13.95,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_2.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 15.334,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_0.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 15.977,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_58.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 15.722,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_55.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 15.832,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_48.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 15.955,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_67.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 16.322,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_93.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 16.886,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_31.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 16.628,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_38.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 15.174,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Smoke/image_98.jpg",
+      "target": "SMOKE",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 16.22,
+      "raw_answer": "FIRE",
+      "error": null
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_94.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 19.842,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_88.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 17.099,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_41.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 16.517,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_85.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 17.096,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_73.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 16.846,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_53.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 17.121,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_50.jpg",
+      "target": "NEUTRAL",
+      "prediction": "NEUTRAL",
+      "exact_single_label_output": true,
+      "latency_s": 15.353,
+      "raw_answer": "NEUTRAL",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_95.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 14.131,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_80.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 13.731,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    },
+    {
+      "member": "FIRE-SMOKE-DATASET/Test/Neutral/image_55.jpg",
+      "target": "NEUTRAL",
+      "prediction": "FIRE",
+      "exact_single_label_output": true,
+      "latency_s": 14.076,
+      "raw_answer": "FIRE",
+      "error": null,
+      "decoded_source_format": "TIFF",
+      "input_reencoded_as": "JPEG"
+    }
+  ],
+  "input_handling": "Image bytes decoded with Pillow and encoded as JPEG for model input; this handles TIFF image data stored under .jpg filenames in the Neutral class."
+}

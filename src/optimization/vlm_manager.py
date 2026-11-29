@@ -35,7 +35,7 @@ class VLMManager:
             import gc
             gc.collect()
 
-    def load_moondream(self, model_path: str):
+    def load_moondream(self, model_path: str, mmproj_path: str = None):
         """Loads Moondream 2B for danger analysis."""
         with self._lock:
             if self._current_model_name == "moondream":
@@ -48,7 +48,19 @@ class VLMManager:
             if os.path.exists(resolved):
                 try:
                     from llama_cpp import Llama
-                    self._current_engine = Llama(model_path=resolved, n_ctx=2048, n_threads=2, verbose=False)
+                    llama_kwargs = {"n_ctx": 2048, "n_threads": 2, "verbose": False}
+                    if mmproj_path:
+                        resolved_mmproj = self._resolve_path(mmproj_path)
+                        if not os.path.exists(resolved_mmproj):
+                            raise FileNotFoundError(f"Moondream mmproj file not found: {resolved_mmproj}")
+                        from llama_cpp.llama_chat_format import MoondreamChatHandler
+                        chat_handler = MoondreamChatHandler(
+                            clip_model_path=resolved_mmproj,
+                            verbose=False,
+                        )
+                        llama_kwargs["chat_handler"] = chat_handler
+                        logger.info(f"Loading Moondream multimodal projector from {resolved_mmproj}...")
+                    self._current_engine = Llama(model_path=resolved, **llama_kwargs)
                 except Exception as e:
                     logger.warning(f"Could not initialize llama-cpp for {resolved}: {e}. Using mock engine.")
                     self._current_engine = "mock_moondream"

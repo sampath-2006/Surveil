@@ -20,11 +20,17 @@ surveillance:
   temporal_filter:
     enabled: true
     window_size: 5           # FIFO window of consecutive frames (N)
-    hit_threshold: 3         # Minimum positive hits required (K)
+    hit_threshold: 2         # Minimum positive hits required (K) - Fix 3: relaxed from 3 to 2
     cooldown_frames: 15      # Frames before re-triggering burst alert
+  per_class_thresholds:      # Fix 4: Class-specific operating sensitivity profiles
+    enabled: true
+    fire_confidence: 0.08    # High sensitivity to capture faint/distant flame tongues
+    smoke_confidence: 0.25   # High selectivity to filter steam/exhaust/fog false alarms
+    default_confidence: 0.15
 
 danger:
   model: "models/moondream2-q4_k_m.gguf"
+  mmproj: "models/moondream2-mmproj-f16.gguf"
   engine: "llama_cpp"
   threads: 2                 
   max_response_tokens: 256
